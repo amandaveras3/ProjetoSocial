@@ -1,0 +1,67 @@
+.questio-skip-link{position:fixed;left:12px;top:-120px;z-index:10000;background:#fff;color:#00572d;padding:12px 18px;border:2px solid #00572d;border-radius:8px;font-weight:700}
+.questio-skip-link:focus{top:12px}
+#questio-content{min-height:100vh}
+
+#questio-content > div {
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
+.a11y-widget{position:fixed;z-index:75;right:16px;bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:10px;font-size:14px;color:var(--ink)}
+.a11y-launcher{display:flex;align-items:center;justify-content:center;gap:8px;background:#00743a;color:#fff;border:2px solid #fff;border-radius:999px;padding:12px 17px;font-size:14px;font-weight:800;box-shadow:0 6px 24px #173b2b40;min-height:48px}
+.a11y-launcher:hover{background:#00572d}
+.a11y-panel{width:min(360px,calc(100vw - 32px));max-height:min(70vh,650px);overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:18px;box-shadow:0 14px 46px #152b2440;padding:18px;color:var(--ink);scrollbar-width:thin}
+.a11y-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:16px}
+.a11y-heading h2{font-size:20px;font-weight:850;line-height:1.2}
+.a11y-heading p,.a11y-option small,.a11y-group p{color:var(--muted);font-size:12px;line-height:1.5}
+.a11y-icon{border:1px solid var(--border);border-radius:8px;padding:7px;display:grid;place-items:center}
+.a11y-option{display:flex;align-items:center;text-align:left;width:100%;gap:10px;padding:12px;border:1px solid var(--border);border-radius:12px}
+.a11y-option strong,.a11y-option small{display:block}
+.a11y-option strong{font-size:14px;font-weight:750}
+.a11y-option>span:nth-child(2){flex:1}
+.a11y-switch{width:38px;height:23px;border:1px solid var(--border);background:#718078;border-radius:14px;padding:3px;display:flex;align-items:center;flex-shrink:0}
+.a11y-switch>span{display:block;background:white;width:15px;height:15px;border-radius:50%;transition:transform .2s}
+.a11y-option[aria-pressed="true"] .a11y-switch{background:#008241}
+.a11y-option[aria-pressed="true"] .a11y-switch>span{transform:translateX(14px)}
+.a11y-group{margin-top:15px;border-top:1px solid var(--border);padding-top:15px}
+.a11y-group h3{font-size:14px;font-weight:800;display:flex;gap:7px;align-items:center;margin-bottom:5px}
+.a11y-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.a11y-actions>button,.a11y-libras{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 11px;min-height:40px;border:1px solid var(--border);border-radius:8px;font-weight:700;font-size:12px}
+.a11y-primary,.a11y-libras{background:#00743a;color:#fff;border:1px solid #00743a!important}
+.a11y-libras{margin-top:9px;width:100%}
+.a11y-speed{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px}
+.a11y-speed select{background:var(--surface);border:1px solid var(--border);color:var(--ink);border-radius:8px;padding:7px}
+.a11y-group a{display:inline-block;color:var(--green);font-size:12px;text-decoration:underline;margin:6px 0}
+.a11y-group .a11y-note{margin-top:7px;font-size:11px}
+.a11y-group .a11y-status{margin-top:6px;color:var(--ink);font-weight:600}
+.a11y-status:empty{display:none}
+.a11y-widget button:hover:not(:disabled){outline:1px solid var(--green)}
+@media(max-width:480px){.a11y-widget{right:12px;bottom:max(12px,env(safe-area-inset-bottom))}.a11y-panel{max-height:calc(100dvh - 90px);width:min(360px,calc(100vw - 24px))}.a11y-launcher{padding:10px 13px}}
+@media print{.a11y-widget,.questio-skip-link{display:none!important}#questio-content>div{padding-bottom:0}}
+/* The independent contrast setting overrides both light and dark themes.
+   Scope to the React portal: the external VLibras widget retains its own style. */
+html.questio-high-contrast{color-scheme:dark;--surface:#000;--paper:#000;--ink:#fff;--muted:#fff;--border:#fff;--green:#ffff00;--vlibras-btn-focus-visible-outline:3px solid #ffff00;--vlibras-btn-focus-visible-shadow:0 0 0 3px #000}
+.questio-high-contrast body,.questio-high-contrast #root{background:#000!important;color:#fff!important}
+.questio-high-contrast #root :where(div,section,article,main,aside,header,footer,nav,form,td,th,li,span,p,h1,h2,h3,h4,small,strong,b,dt,dd,label){color:#fff!important;border-color:#fff!important}
+.questio-high-contrast #root :where([class*="bg-"],[class*="questio-panel"],.questio-stats>div,.questio-timetable,.questio-profile-grid>div,.questio-table th,.questio-grade,.questio-academic-hero,.questio-avatar,.questio-demo-label,.demo-header,.demo-shell,.demo-nav button,.questio-message,.theme-button,.a11y-panel){background-color:#000!important;background-image:none!important;box-shadow:none!important}
+.questio-high-contrast #root :where(.questio-academic-hero)::after{display:none}
+.questio-high-contrast #root :where(button,input:not([type="radio"]):not([type="checkbox"]),select,textarea){color:#ffff00!important;background:#000!important;border-color:#ffff00!important;box-shadow:none!important}
+.questio-high-contrast #root :where(button,a,input,select,textarea,label[role="button"]):focus-visible,.questio-high-contrast #root label:focus-within,.questio-high-contrast #root [tabindex="-1"]:focus-visible{outline:3px solid #ffff00!important;outline-offset:3px!important}
+.questio-high-contrast #root a,.questio-high-contrast #root a *{color:#ffff00!important;text-decoration:underline}
+.questio-high-contrast #root :where(button,.questio-outline,.questio-button,.a11y-libras){border:1px solid #ffff00!important}
+.questio-high-contrast #root button:not(:disabled):hover{outline:2px solid #ffff00!important;outline-offset:1px}
+.questio-high-contrast #root button:disabled{opacity:.72!important;border-style:dashed!important}
+.questio-high-contrast #root button:disabled *{color:#fff!important}
+.questio-high-contrast #root :where(.nav-active,.demo-nav .selected,[aria-pressed="true"],[aria-current="page"],label:has(input:checked)){background:#ffff00!important;color:#000!important;border:2px solid #ffff00!important;font-weight:800}
+.questio-high-contrast #root :where(.nav-active,.demo-nav .selected,[aria-pressed="true"],[aria-current="page"],label:has(input:checked)) *{color:#000!important}
+.questio-high-contrast #root :where(input[type="checkbox"],input[type="radio"]){accent-color:#ffff00}
+.questio-high-contrast #root input::placeholder,.questio-high-contrast #root textarea::placeholder{color:#fff!important;opacity:1}
+.questio-high-contrast #root .a11y-switch{background:#fff!important}
+.questio-high-contrast #root .a11y-switch>span{background:#000!important}
+.questio-high-contrast #root .a11y-launcher{background:#ffff00!important;color:#000!important;border:2px solid #000!important;box-shadow:0 0 0 2px #ffff00!important}
+.questio-high-contrast #root .a11y-launcher *{color:#000!important}
+.questio-high-contrast #root .recharts-text{fill:#fff!important}
+.questio-high-contrast #root .recharts-cartesian-grid line,.questio-high-contrast #root .recharts-cartesian-axis line{stroke:#fff!important}
+.questio-high-contrast #root .recharts-bar-rectangle path,.questio-high-contrast #root .recharts-bar-rectangle rect{fill:#ffff00!important;stroke:#fff!important}
+.questio-high-contrast #root .recharts-default-tooltip{background:#000!important;border:1px solid #fff!important;color:#fff!important}
+.questio-high-contrast #root .questio-skip-link{background:#000!important}

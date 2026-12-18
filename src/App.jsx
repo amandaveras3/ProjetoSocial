@@ -31,6 +31,8 @@ import {
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./lib/supabase";
 import PdfExams from "./PdfExams";
+import Academic, {DemoPortal} from "./Academic";
+import {Brand, Footer, ThemeButton} from "./Brand";
 
 const navigation = [
   {
@@ -38,6 +40,9 @@ const navigation = [
     icon: LayoutDashboard,
     roles: ["admin", "teacher", "student"],
   },
+  { label: "Boletim", icon: BookOpen, roles: ["student"] },
+  { label: "Frequência", icon: ChartNoAxesCombined, roles: ["student"] },
+  { label: "Horário", icon: CalendarDays, roles: ["student"] },
   { label: "Turmas", icon: School, roles: ["admin", "teacher", "student"] },
   { label: "Alunos", icon: Users, roles: ["admin", "teacher"] },
   { label: "Professores", icon: GraduationCap, roles: ["admin"] },
@@ -133,6 +138,13 @@ const emptyMessage =
   "Nenhum registro cadastrado. Use “Adicionar” para começar.";
 
 function App() {
+  const [dark,setDark]=useState(()=>localStorage.getItem('questio-theme')==='dark');
+  const [demo,setDemo]=useState(false);
+  const [authLoading,setAuthLoading]=useState(Boolean(supabase));
+  const [profileLoading,setProfileLoading]=useState(false);
+  useEffect(()=>{document.documentElement.classList.toggle('dark',dark);localStorage.setItem('questio-theme',dark?'dark':'light')},[dark]);
+  const toggleTheme=()=>setDark(v=>!v);
+
   const [page, setPage] = useState("Visão geral"),
     [mobileOpen, setMobileOpen] = useState(false),
     [collapsed, setCollapsed] = useState(false);
@@ -149,32 +161,32 @@ function App() {
     if (!supabase) return;
     supabase.auth
       .getSession()
-      .then(({ data }) => setUser(data.session?.user ?? null));
+      .then(({ data, error }) => {setUser(data.session?.user ?? null);if(error)setAuthError(error.message);setAuthLoading(false)}).catch(e=>{setAuthError(e.message);setAuthLoading(false)});
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) =>
-      setUser(session?.user ?? null),
+    } = supabase.auth.onAuthStateChange((_event, session) => {setUser(session?.user ?? null);setAuthLoading(false);if(!session)setProfile(null);},
     );
     return () => subscription.unsubscribe();
   }, []);
   useEffect(() => {
-    if (user) loadProfile();
+    setProfile(null); if (user) loadProfile();
   }, [user?.id]);
   async function loadProfile() {
+    setProfileLoading(true); setAuthError("");
     const { data, error } = await supabase
       .from("profiles")
       .select("*")
       .eq("id", user.id)
       .maybeSingle();
     if (error) {
-      setAuthError(error.message);
+      setAuthError(error.message); setProfileLoading(false);
       return;
     }
     if (!data) {
-      setProfile(null);
+      setProfile(null); setProfileLoading(false);
       return;
     }
-    setProfile(data);
+    setProfile(data); setProfileLoading(false);
   }
   async function authenticate(e) {
     e.preventDefault();
@@ -187,6 +199,7 @@ function App() {
       setBusy(false);
       return;
     }
+    try {
     const result =
       authMode === "login"
         ? await supabase.auth.signInWithPassword({ email, password })
@@ -200,7 +213,7 @@ function App() {
       setAuthError(
         "Cadastro criado. Confirme seu e-mail e depois entre na plataforma.",
       );
-    setBusy(false);
+    } catch(e){setAuthError(e.message || "Falha de conexão.");} finally {setBusy(false);}
   }
   async function logout() {
     await supabase.auth.signOut();
@@ -208,6 +221,8 @@ function App() {
     setProfile(null);
     setPage("Visão geral");
   }
+  if(demo)return <DemoPortal dark={dark} onToggle={toggleTheme} onExit={()=>setDemo(false)}/>;
+  if(authLoading || (user && (profileLoading || (profile && profile.id!==user.id))))return <div className="min-h-screen grid place-items-center bg-ce-paper"><div className="questio-panel"><Brand/><p className="mt-4">Carregando sua sessão...</p></div></div>;
   if (!user)
     return (
       <AuthScreen
@@ -220,7 +235,7 @@ function App() {
           setPassword,
           authenticate,
           authError,
-          busy,
+          busy, dark, toggleTheme, onDemo:()=>setDemo(true),
         }}
       />
     );
@@ -230,10 +245,11 @@ function App() {
         <div className="max-w-lg rounded-2xl bg-white p-7 shadow-soft">
           <ShieldCheck className="mb-3 text-ce-green" size={32} />
           <h1 className="text-xl font-black">Perfil ainda não configurado</h1>
+          {authError&&<ErrorBox text={authError}/>} 
           <p className="mt-2 text-sm leading-6 text-slate-600">
             Sua conta autenticou, mas não encontramos um registro em{" "}
             <code>profiles</code>. Execute a migração{" "}
-            <code>supabase/versao_final.sql</code> no SQL Editor e atualize a
+            <code>supabase/migracao_questio.sql</code> no SQL Editor e atualize a
             página. Não crie outro usuário.
           </p>
           <button
@@ -266,17 +282,7 @@ function App() {
         <div
           className={`flex h-20 items-center gap-3 border-b border-slate-100 px-5 ${collapsed ? "justify-center" : ""}`}
         >
-          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-ce-green text-white">
-            <GraduationCap size={25} />
-          </div>
-          {!collapsed && (
-            <div className="min-w-0">
-              <p className="truncate font-extrabold tracking-tight text-ce-dark">
-                EEEP Alfredo Nunes
-              </p>
-              <p className="text-xs text-slate-500">Testaí</p>
-            </div>
-          )}
+          {collapsed?<img src="/favicon.svg" alt="Questio" width="42"/>:<Brand/>}
           <button
             onClick={() => setMobileOpen(false)}
             className="ml-auto lg:hidden"
@@ -284,7 +290,7 @@ function App() {
             <X />
           </button>
         </div>
-        <div className="px-3 py-5">
+        <div className="px-3 py-5 flex-1 overflow-y-auto min-h-0">
           <p
             className={`px-3 pb-3 text-[10px] font-bold uppercase tracking-[.18em] text-slate-400 ${collapsed ? "text-center" : ""}`}
           >
@@ -296,7 +302,7 @@ function App() {
                 key={item.label}
                 title={collapsed ? item.label : ""}
                 onClick={() => {
-                  setPage(item.label);
+                  setPage(item.label); setQuery("");
                   setMobileOpen(false);
                 }}
                 className={`nav-item ${current === item.label ? "nav-active" : ""} ${collapsed ? "justify-center px-0" : ""}`}
@@ -310,7 +316,7 @@ function App() {
             ))}
           </nav>
         </div>
-        <div className="mt-auto p-3">
+        <div className="mt-auto p-3 shrink-0">
           <div
             className={`rounded-2xl bg-emerald-50 p-3 ${collapsed ? "flex justify-center" : ""}`}
             title={collapsed ? "Ambiente educacional" : ""}
@@ -367,7 +373,8 @@ function App() {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <label className="hidden items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 md:flex">
+            <ThemeButton dark={dark} onToggle={toggleTheme}/>
+            {tableConfig[current]||["Alunos","Professores"].includes(current)?<label className="hidden items-center gap-2 rounded-xl bg-slate-50 px-3 py-2 md:flex">
               <Search size={16} className="text-slate-400" />
               <input
                 value={query}
@@ -375,7 +382,7 @@ function App() {
                 placeholder="Pesquisar nesta página"
                 className="w-44 bg-transparent text-sm outline-none"
               />
-            </label>
+            </label>:null}
             <div className="hidden text-right sm:block">
               <p className="text-sm font-bold">
                 {profile.full_name || user.email}
@@ -388,7 +395,7 @@ function App() {
           </div>
         </header>
         <div
-          className="mx-auto max-w-7xl space-y-7 p-5 md:p-9 animate-page"
+          className="mx-auto max-w-7xl space-y-7 p-4 md:p-9 animate-page"
           key={current}
         >
           {current === "Visão geral" ? (
@@ -399,10 +406,12 @@ function App() {
               onNavigate={setPage}
               refresh={refresh}
             />
-          ) : current === "Provas em PDF" ? (
-            <PdfExams user={user} />
-          ) : current === "Meu perfil" ? (
-            <ProfilePage user={user} profile={profile} onSaved={loadProfile} />
+          ) : ["Provas em PDF","Simulados","Avaliações"].includes(current) ? (
+            <><PdfExams user={user} category={current==="Simulados"?"simulado":current==="Avaliações"?"avaliacao":"pdf"} />{current!=="Provas em PDF"&&<DataModule page={current} role={role} user={user} query="" refresh={refresh} legacy onRefresh={()=>setRefresh(v=>v+1)}/>}</>
+          ) : current === "Olimpíadas" ? (<><DataModule page={current} role={role} user={user} query={query} refresh={refresh} onRefresh={()=>setRefresh(v=>v+1)}/><PdfExams user={user} category="olimpiada"/></>)
+          : ["Boletim","Frequência","Horário"].includes(current)? <Academic user={user} section={current} onNavigate={setPage}/>
+          : current === "Meu perfil" ? (
+            <><ProfilePage user={user} profile={profile} onSaved={loadProfile}/>{role==="student"&&<Academic user={user} section="Meu perfil"/>}</>
           ) : current === "Alunos" || current === "Professores" ? (
             <PeoplePage
               page={current}
@@ -422,12 +431,7 @@ function App() {
               onRefresh={() => setRefresh((v) => v + 1)}
             />
           )}
-          <footer className="border-t border-slate-200 pt-5 text-center text-xs leading-5 text-slate-400">
-            EEEP Alfredo Nunes de Melo · Plataforma Educacional
-            <br />
-            Dados reais são carregados do Supabase. Não utilize informações
-            fictícias como registros acadêmicos.
-          </footer>
+          <Footer/>
         </div>
       </main>
     </div>
@@ -439,6 +443,7 @@ function roleLabel(role) {
     "Usuário"
   );
 }
+
 function AuthScreen({
   authMode,
   setAuthMode,
@@ -449,72 +454,122 @@ function AuthScreen({
   authenticate,
   authError,
   busy,
+  dark,
+  toggleTheme,
 }) {
   return (
-    <div className="flex min-h-screen bg-white">
+    <div className="questio-login flex min-h-screen bg-white">
+
+      {/* LADO ESQUERDO */}
       <section className="relative hidden w-1/2 overflow-hidden bg-ce-green p-14 text-white lg:flex lg:flex-col lg:justify-between">
+
         <div className="absolute -right-24 -top-20 h-96 w-96 rounded-full border-[50px] border-white/10" />
+
         <div className="absolute -bottom-32 -left-24 h-96 w-96 rounded-full bg-ce-orange/90" />
+
         <div className="relative flex items-center gap-3">
-          <div className="grid h-12 w-12 place-items-center rounded-2xl bg-white/15">
-            <GraduationCap size={28} />
-          </div>
-          <b>EEEP Alfredo Nunes de Melo</b>
+          <Brand />
         </div>
+
         <div className="relative max-w-xl">
           <p className="mb-4 text-xs font-bold uppercase tracking-[.25em] text-emerald-100">
             Plataforma Educacional
           </p>
+
           <h1 className="text-5xl font-black leading-tight">
             Aprender, praticar e evoluir.
           </h1>
+
           <p className="mt-5 max-w-md text-lg leading-8 text-white/80">
-            Um ambiente para organizar turmas, avaliações, simulados e
-            olimpíadas.
+            Um ambiente para organizar turmas, avaliações,
+            simulados e olimpíadas.
           </p>
         </div>
+
         <p className="relative text-sm text-white/70">
           Tecnologia a serviço da educação.
         </p>
       </section>
-      <section className="flex flex-1 items-center justify-center px-6 py-12">
-        <form onSubmit={authenticate} className="w-full max-w-md">
+
+      {/* LADO DIREITO */}
+
+<section className="relative flex min-w-0 flex-1 flex-col items-center justify-center px-6 pt-20 pb-4 sm:px-10">
+
+        {/* MODO CLARO E ESCURO */}
+        <div className="absolute right-5 top-5">
+          <ThemeButton
+            dark={dark}
+            onToggle={toggleTheme}
+          />
+        </div>
+
+        <form
+          onSubmit={authenticate}
+          className="w-full max-w-md"
+        >
           <div className="mb-9">
-            <div className="mb-5 grid h-12 w-12 place-items-center rounded-2xl bg-emerald-50 text-ce-green">
-              <GraduationCap size={27} />
-            </div>
-            <p className="text-sm font-bold text-ce-green">
-              TESTAÍ
-            </p>
+            <Brand />
+
             <h2 className="mt-2 text-3xl font-black">
-              {authMode === "login" ? "Bem-vindo de volta!" : "Crie sua conta"}
+              {authMode === "login"
+                ? "Bem-vindo de volta!"
+                : "Crie sua conta"}
             </h2>
+
             <p className="mt-2 text-sm text-slate-500">
               Acesse o ambiente da EEEP Alfredo Nunes de Melo.
             </p>
           </div>
-          <label className="mb-2 block text-sm font-semibold">E-mail</label>
+
+          {/* E-MAIL */}
+          <label
+            htmlFor="login-email"
+            className="mb-2 block text-sm font-semibold"
+          >
+            E-mail
+          </label>
+
           <input
             required
             type="email"
+            id="login-email"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="mb-5 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-ce-green"
           />
-          <label className="mb-2 block text-sm font-semibold">Senha</label>
+
+          {/* SENHA */}
+          <label
+            htmlFor="login-password"
+            className="mb-2 block text-sm font-semibold"
+          >
+            Senha
+          </label>
+
           <input
             required
             minLength={6}
             type="password"
+            id="login-password"
+            autoComplete={
+              authMode === "login"
+                ? "current-password"
+                : "new-password"
+            }
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="mb-4 w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-ce-green"
           />
+
+          {/* MENSAGEM DE ERRO */}
           {authError && (
             <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">
               {authError}
             </p>
           )}
+
+          {/* BOTÃO DE LOGIN */}
           <button
             disabled={busy}
             className="w-full rounded-xl bg-ce-green px-4 py-3.5 font-bold text-white disabled:opacity-60"
@@ -525,25 +580,39 @@ function AuthScreen({
                 ? "Entrar na plataforma"
                 : "Criar conta de aluno"}
           </button>
+
+          {/* CADASTRO */}
           <p className="mt-6 text-center text-sm text-slate-500">
             {authMode === "login"
               ? "Ainda não tem acesso?"
               : "Já possui uma conta?"}{" "}
+
             <button
               type="button"
               onClick={() =>
-                setAuthMode(authMode === "login" ? "signup" : "login")
+                setAuthMode(
+                  authMode === "login" ? "signup" : "login"
+                )
               }
               className="font-bold text-ce-green"
             >
-              {authMode === "login" ? "Criar conta" : "Fazer login"}
+              {authMode === "login"
+                ? "Criar conta"
+                : "Fazer login"}
             </button>
           </p>
-          <p className="mt-4 text-xs text-slate-400">
-            O cadastro público cria somente contas de aluno. Professores e
-            administradores são designados pelo administrador.
-          </p>
+
+          {!isSupabaseConfigured && (
+            <p className="mt-3 text-sm text-amber-700">
+              Login indisponível. Configure o Supabase para continuar.
+            </p>
+          )}
+
         </form>
+
+        {/* RODAPÉ INSTITUCIONAL */}
+        <Footer />
+
       </section>
     </div>
   );
@@ -565,9 +634,9 @@ function Dashboard({ user, profile, role, onNavigate, refresh }) {
           .from("profiles")
           .select("id", { count: "exact", head: true })
           .eq("role", "student"),
-        supabase.from("classes").select("id", { count: "exact", head: true }),
+        role==="student"?supabase.from("class_members").select("class_id",{count:"exact",head:true}).eq("student_id",user.id):supabase.from("classes").select("id", { count: "exact", head: true }),
         supabase
-          .from("assessments")
+          .from("pdf_exams")
           .select("id", { count: "exact", head: true }),
         supabase
           .from("pdf_exam_attempts")
@@ -637,6 +706,7 @@ function Dashboard({ user, profile, role, onNavigate, refresh }) {
           </div>
         ))}
       </div>
+      {role==="student"&&<Academic user={user} section="Visão geral" onNavigate={onNavigate}/>}
       <div className="grid gap-5 lg:grid-cols-2">
         <QuickCard
           title="Acesso rápido"
@@ -648,7 +718,7 @@ function Dashboard({ user, profile, role, onNavigate, refresh }) {
                   "Avaliações",
                   "Provas em PDF",
                   "Olimpíadas",
-                  "Meu perfil",
+                  "Meu perfil", "Boletim", "Frequência", "Horário",
                 ]
               : [
                   "Turmas",
@@ -666,9 +736,9 @@ function Dashboard({ user, profile, role, onNavigate, refresh }) {
         <section className="rounded-2xl border border-slate-100 bg-white p-6 shadow-soft">
           <h3 className="font-extrabold">Dados acadêmicos</h3>
           <p className="mt-2 text-sm leading-6 text-slate-500">
-            Os indicadores são calculados a partir do banco de dados conectado.
-            Notas demonstrativas e gráficos fictícios foram removidos.
+            Os indicadores de atividades são calculados a partir do banco. Os dados de boletim demonstrativo ficam separados.
           </p>
+          {role==="student"&&<button className="questio-button mt-4" onClick={()=>onNavigate("Boletim")}>Abrir boletim demonstrativo</button>}
           <div className="mt-4 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">
             <ShieldCheck className="mr-2 inline" size={17} /> Perfil atual:{" "}
             <b>{roleLabel(role)}</b>
@@ -762,7 +832,7 @@ function ProfilePage({ user, profile, onSaved }) {
     </section>
   );
 }
-function DataModule({ page, role, user, query, refresh, onRefresh }) {
+function DataModule({ page, role, user, query, refresh, onRefresh, legacy=false }) {
   const cfg = tableConfig[page];
   const [rows, setRows] = useState([]),
     [loading, setLoading] = useState(true),
@@ -796,9 +866,7 @@ function DataModule({ page, role, user, query, refresh, onRefresh }) {
         .select("class_id")
         .eq("student_id", user.id);
       const ids = (links || []).map((x) => x.class_id);
-      req = ids.length
-        ? req.in("id", ids)
-        : req.eq("id", "00000000-0000-0000-0000-000000000000");
+      req = ids.length ? req.or(`is_demo.eq.true,id.in.(${ids.join(",")})`) : req.eq("is_demo",true);
     }
     const { data, error } = await req;
     if (error) setError(error.message);
@@ -835,15 +903,17 @@ function DataModule({ page, role, user, query, refresh, onRefresh }) {
     e.preventDefault();
     setSaving(true);
     setError("");
-    const payload = { ...form, created_by: user.id };
+    const payload = { ...form };
+    if(editing==="new")payload.created_by=user.id;
+    for (const [k,,type] of cfg.fields) if((type==="date"||type==="datetime-local")&&!form[k])payload[k]=null;
     if (cfg.type) payload.assessment_type = cfg.type;
     for (const [k, , type] of cfg.fields)
       if (type === "number")
-        payload[k] = form[k] === "" ? null : Number(form[k]);
+        payload[k] = !form[k] ? null : Number(form[k]);
     for (const [k, , type] of cfg.fields)
       if (type === "json") {
         try {
-          payload[k] = form[k] ? JSON.parse(form[k]) : [];
+          payload[k] = form[k] ? (typeof form[k] === "string" ? JSON.parse(form[k]) : form[k]) : [];
         } catch {
           setError(
             'Alternativas devem estar em JSON válido. Ex.: [{\"label\":\"A\",\"text\":\"Opção\"}]',
@@ -879,7 +949,7 @@ function DataModule({ page, role, user, query, refresh, onRefresh }) {
   if (page === "Turmas")
     return (
       <section className="rounded-2xl bg-white p-6 shadow-soft">
-        <ModuleHeader page={page} canEdit={canEdit} onAdd={() => begin()} />
+        <ModuleHeader page={legacy?"Registros anteriores · "+page:page} canEdit={canEdit&&!legacy} onAdd={() => begin()} />{legacy&&<p className="mt-2 text-sm text-slate-500">Atividades cadastradas antes da atualização. Para criar uma prova interativa, use o módulo acima.</p>}
         {error && <ErrorBox text={error} />}
         {editing && (
           <Editor
@@ -895,7 +965,7 @@ function DataModule({ page, role, user, query, refresh, onRefresh }) {
           {loading ? (
             <p>Carregando...</p>
           ) : filtered.length === 0 ? (
-            <p className="text-sm text-slate-500">{emptyMessage}</p>
+            <p className="text-sm text-slate-500">{canEdit?emptyMessage:"Nenhum registro disponível."}</p>
           ) : (
             filtered.map((r) => (
               <article key={r.id} className="rounded-xl border p-5">
@@ -948,7 +1018,7 @@ function DataModule({ page, role, user, query, refresh, onRefresh }) {
     );
   return (
     <section className="rounded-2xl bg-white p-6 shadow-soft">
-      <ModuleHeader page={page} canEdit={canEdit} onAdd={() => begin()} />
+      <ModuleHeader page={legacy?"Registros anteriores · "+page:page} canEdit={canEdit&&!legacy} onAdd={() => begin()} />{legacy&&<p className="mt-2 text-sm text-slate-500">Atividades cadastradas antes da atualização. Para criar uma prova interativa, use o módulo acima.</p>}
       {error && <ErrorBox text={error} />}
       {editing && (
         <Editor
@@ -1015,7 +1085,7 @@ function DataModule({ page, role, user, query, refresh, onRefresh }) {
         </table>
         {!loading && filtered.length === 0 && (
           <p className="p-6 text-center text-sm text-slate-500">
-            {emptyMessage}
+            {canEdit?emptyMessage:"Nenhum registro disponível."}
           </p>
         )}
       </div>

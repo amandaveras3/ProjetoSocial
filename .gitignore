@@ -1,5 +1,8 @@
-node_modules
-dist
+node_modules/
+dist/
 .env
-.env.local
+.env.*
+!.env.example
+*.private.json
+dados-pessoais/
 .DS_Store

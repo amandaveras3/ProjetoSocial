@@ -1,5 +1,3 @@
--- Migração incremental para a versão operacional. Execute UMA vez no SQL Editor.
--- Não recria app_role, não apaga dados e corrige perfis ausentes.
 create extension if not exists pgcrypto;
 
 -- Perfil: compatível com o schema existente.
