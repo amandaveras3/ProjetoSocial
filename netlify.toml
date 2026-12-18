@@ -4,7 +4,7 @@
 
 [build.environment]
   VITE_SUPABASE_URL = "https://qwuzapiskilrrnnwqgvq.supabase.co"
-  VITE_SUPABASE_ANON_KEY = "sb_publishable_5KYDTwtzfRhm4AMSHVsLWQ_BwtAZzIv"
+  VITE_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF3dXphcGlza2lscnJubndxZ3ZxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MTk2ODUsImV4cCI6MjExMzA5NTY4NX0.3a4-qko9AuGxZ7dCGMd48czkkIoZ7a6e8qQTFiAxE_M"
 
 [[redirects]]
   from = "/*"
